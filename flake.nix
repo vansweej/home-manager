@@ -32,6 +32,10 @@
       url = "github:vansweej/argus";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    ariadne = {
+      url = "github:vansweej/ariadne";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     pavo = {
       url = "github:vansweej/pavo";
       flake = false;
