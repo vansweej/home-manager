@@ -311,6 +311,33 @@ Like `modules/athenaeum.nix` and `modules/cerebrum.nix`, this module does
 
 ---
 
+## `modules/ariadne.nix` — ariadne MCP server overlay {#ariadne-options}
+
+Imported by oryp6, M1, M5 and parallels-ubuntu. Defines ariadne's environment
+**once**, in the `ariadneEnv` let binding (`ARIADNE_DB_PATH` =
+`<home>/.local/share/ai-coding/codebase.lance`, absolute from
+`config.home.homeDirectory`; `ARIADNE_EMBED_MODEL = "nomic-embed-text"`), and
+generates the `ariadne-mcp` wrapper's `exec env …` line from it (values
+escaped with `lib.escapeShellArg`). The wrapper is installed via
+`home.packages` on **all four machines**, at
+`${home.profileDirectory}/bin/ariadne-mcp`.
+
+Both clients launch that wrapper and carry no env block of their own:
+OpenCode `mcp.ariadne` (`type: "local"`, `timeout = 180000`; tools
+`ariadne_search` / `ariadne_status`) and, on M1/M5 only, Claude Code's
+`ariadne-mcp` user-scope registration in `modules/claude-mcp.nix`
+(`timeout = 180000`, write-once; tools `mcp__ariadne-mcp__search` /
+`mcp__ariadne-mcp__status`). **Index refresh is disabled:**
+`ARIADNE_REFRESH_CMD` is deliberately unset. Re-asserts `"ariadne*" = true`
+on the six allowlisted agents; sets no global tool gate.
+
+| Option | Type | Notes |
+|---|---|---|
+| `programs.ariadne.wrapperPath` | str (read-only) | `${home.profileDirectory}/bin/ariadne-mcp`; the command for both OpenCode and Claude |
+| `programs.ariadne.opencodeOverlay` | attrs (read-only) | Folded by machine modules after choragos |
+
+---
+
 ## `modules/linux.nix` — Linux only
 
 Applied to all Linux machines (`x86_64-linux` and `aarch64-linux`).
@@ -358,7 +385,8 @@ Overrides `opencode.json` by merging the athenaeum-mcp overlay from
 
 Sets `programs.choragos.defaultProfile = "opencode-free"`, overriding the shared
 `bedrock-sonnet` default from `modules/choragos.nix` so choragos runs use the
-free OpenCode Zen profile on this machine.
+free OpenCode Zen profile on this machine. Also folds the ariadne overlay from
+`modules/ariadne.nix` (code search via the `ariadne-mcp` wrapper, refresh disabled).
 
 ### Packages
 
@@ -393,7 +421,9 @@ Overrides `opencode.json` by merging the athenaeum-mcp overlay from
 `lib.recursiveUpdate` + `lib.mkForce`. Registers `launchd.agents.athenaeum-watch`
 (the corpus watcher). Imports `modules/ollama-imagegen.nix` (frozen Ollama 0.32.5
 image-generation instance, `ollama-imagegen` on `127.0.0.1:11436`); otherwise has
-no machine-specific packages.
+no machine-specific packages. Also folds the ariadne overlay from
+`modules/ariadne.nix` (code search via the `ariadne-mcp` wrapper, refresh
+disabled); Claude Code registers the same wrapper via `modules/claude-mcp.nix`.
 
 Sets `home.sessionVariables.AI_CODING_MODEL_PROFILE = "bedrock-sonnet"` so the
 raw pipeline CLI and `/pipeline` tool default to Bedrock (choragos inherits the
@@ -419,6 +449,7 @@ Overrides three shared defaults with M5-specific values:
   > wholesale. The current schema has no lists at overlapping keys, so there is
   > no collision risk. If that changes, revisit the merge strategy.
 
+- **ariadne** — folds the ariadne overlay from `modules/ariadne.nix` (code search via the `ariadne-mcp` wrapper, refresh disabled); Claude Code registers the same wrapper via `modules/claude-mcp.nix`.
 - **`launchd.agents.athenaeum-watch`** — registers the corpus watcher (logs to
   `~/.local/share/athenaeum/watch.log`).
 - **`ollama-imagegen`** — imports `modules/ollama-imagegen.nix`: frozen Ollama 0.32.5 image-generation instance on `127.0.0.1:11436`, separate from the daily Ollama.app on `11434` (which the OpenCode `provider.ollama` above points at). See `docs/ollama-imagegen.md`.
@@ -440,7 +471,7 @@ the full verified aarch64-linux-capable MCP stack. Enables `gh` directly (no
 `dev-tools.nix`, since `apm`'s prebuilt binary is broken on aarch64-linux) and
 sets `AI_CODING_MODEL_PROFILE` / `programs.choragos.defaultProfile` to
 `opencode-free`. Builds a static merged `opencode.json` from the athenaeum,
-cerebrum, and choragos overlays, mirroring oryp6's pattern. Sets no
+cerebrum, choragos, and ariadne overlays, mirroring oryp6's pattern. Sets no
 `nvimCheckoutDir` (see `modules/common.nix`) and no git identity — both are
 left for the colleague to supply themselves.
 

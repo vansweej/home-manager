@@ -19,7 +19,7 @@ for multiple machines, managed from a single repository.
 - **Shell** — bash + starship prompt
 - **Neovim** — LazyVim bootstrapped on first run; custom plugin files symlinked live (oryp6/M1/M5 only, via per-machine `nvimCheckoutDir`)
 - **OpenCode** — agent profiles, skill definitions, pipeline commands and tools
-- **MCP servers** — athenaeum (library search), cerebrum (two-tier memory), and choragos (`choragos_run_plan` plan-cycle orchestrator), registered into OpenCode on oryp6/M1/M5/parallels-ubuntu
+- **MCP servers** — athenaeum (library search), cerebrum (two-tier memory), choragos (`choragos_run_plan` plan-cycle orchestrator), and ariadne (semantic code search over the codebase index; refresh disabled), registered into OpenCode on oryp6/M1/M5/parallels-ubuntu (Claude Code too on M1/M5)
 - **Model profiles** — per-machine default model profile: `opencode-free` (OpenCode Zen) on oryp6 and parallels-ubuntu, `bedrock-sonnet` (AWS Bedrock) on M1/M5, via `programs.choragos.defaultProfile` + `AI_CODING_MODEL_PROFILE`
 - **Docker** — rootless daemon via systemd user service (oryp6 only)
 - **Fonts** — FiraCode Nerd Font

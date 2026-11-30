@@ -2,7 +2,8 @@
 
 let
   # Read the upstream opencode.json from the pinned ai-coding Nix store path and
-  # overlay the athenaeum-mcp registration onto it. All other settings (model,
+  # overlay the athenaeum-mcp / cerebrum-mcp / choragos / ariadne registrations
+  # onto it (in that merge order). All other settings (model,
   # compaction, permission) are inherited from upstream unchanged. The overlay
   # adds only top-level mcp / tools / agent keys, which the upstream config does
   # not define, so there is no clobbering. lib.recursiveUpdate replaces lists
@@ -22,14 +23,16 @@ let
     lib.recursiveUpdate
       (lib.recursiveUpdate
         (lib.recursiveUpdate
-          (lib.recursiveUpdate baseConfig config.programs.athenaeum.opencodeOverlay)
-          config.programs.cerebrum.opencodeOverlay)
-        config.programs.choragos.opencodeOverlay)
+          (lib.recursiveUpdate
+            (lib.recursiveUpdate baseConfig config.programs.athenaeum.opencodeOverlay)
+            config.programs.cerebrum.opencodeOverlay)
+          config.programs.choragos.opencodeOverlay)
+        config.programs.ariadne.opencodeOverlay)
       modelOverlay
   );
 in
 {
-  imports = [ ../argus.nix ../pavo.nix ../athenaeum.nix ../cerebrum.nix ../choragos.nix ../dev-tools.nix ];
+  imports = [ ../argus.nix ../pavo.nix ../athenaeum.nix ../cerebrum.nix ../choragos.nix ../ariadne.nix ../dev-tools.nix ];
 
   # oryp6 defaults to the free OpenCode Zen profile for both choragos and the
   # raw pipeline CLI / /pipeline tool (see AI_CODING_MODEL_PROFILE below).

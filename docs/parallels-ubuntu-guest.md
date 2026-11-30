@@ -4,7 +4,7 @@
 
 The `parallels-ubuntu` home-manager profile deploys this repository's
 configuration — the OpenCode agents, skills, commands, and tools, plus the
-imported ai-os MCP binaries (cerebrum, athenaeum, choragos, argus, pavo) — onto
+imported ai-os MCP binaries (cerebrum, athenaeum, choragos, ariadne, argus, pavo) — onto
 a Parallels Ubuntu VM so a colleague can get a working AI-coding environment
 without hand-assembling one.
 
@@ -83,6 +83,7 @@ OpenCode to avoid this entirely.
 - `services.flameshot`.
 - The full MCP stack: **cerebrum** (two-tier agent memory), **athenaeum**
   (corpus search + watcher), **choragos** (plan-cycle orchestrator),
+  **ariadne** (code search over the ai-coding codebase index; refresh disabled),
   **argus**, and **pavo** (the argus-companion Rails dashboard).
 
 **This profile deliberately sets no `nixGL` field.** That means:
@@ -99,7 +100,7 @@ guest profile, not a bug.
 - **OpenCode** itself (the binary this configuration deploys *support
   files* for, not the application).
 - **Ollama**, running at `localhost:11434`, with both embedding models pulled:
-  athenaeum requires `nomic-embed-text`, while cerebrum requires
+  athenaeum and ariadne require `nomic-embed-text`, while cerebrum requires
   `qwen3-embedding:0.6b` (1024-dimensional). Run:
   ```bash
   ollama pull nomic-embed-text

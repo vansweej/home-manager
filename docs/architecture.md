@@ -182,8 +182,9 @@ invocation surfaces, execution flow, and exit-code handling.
 `opencode.json` is the single source of truth for base OpenCode permissions. It
 lives in the `ai-coding` repo and flows through the Nix build into each machine.
 Four machines (oryp6, M5, M1, parallels-ubuntu) now override it — folding the
-athenaeum-mcp, cerebrum-mcp, and choragos overlays (from the shared
-`modules/athenaeum.nix`, `modules/cerebrum.nix`, and `modules/choragos.nix`)
+athenaeum-mcp, cerebrum-mcp, choragos, and ariadne overlays (from the shared
+`modules/athenaeum.nix`, `modules/cerebrum.nix`, `modules/choragos.nix`, and
+`modules/ariadne.nix`)
 into a single `lib.recursiveUpdate` chain, with permissions always inherited
 from upstream. M5 additionally folds its Ollama provider into the same merge.
 
@@ -195,14 +196,15 @@ graph LR
     AE["modules/athenaeum.nix<br/>opencodeOverlay"]
     CE["modules/cerebrum.nix<br/>opencodeOverlay"]
     CH["modules/choragos.nix<br/>opencodeOverlay + defaultProfile"]
+    AR["modules/ariadne.nix<br/>opencodeOverlay + ariadne-mcp wrapper"]
 
     AIC -->|nix build| NS
     NS -->|builtins.readFile\nbuiltins.fromJSON| ON
 
-    ON -->|"lib.mkForce\n+ athenaeum + cerebrum + choragos overlays"| OR["oryp6"]
-    ON -->|"lib.mkForce\n+ athenaeum + cerebrum + choragos overlays"| M1["M1"]
-    ON -->|"lib.mkForce\n+ Ollama provider<br/>+ athenaeum + cerebrum + choragos overlays"| M5["M5"]
-    ON -->|"lib.mkForce\n+ athenaeum + cerebrum + choragos overlays"| PU["parallels-ubuntu"]
+    ON -->|"lib.mkForce\n+ athenaeum + cerebrum + choragos + ariadne overlays"| OR["oryp6"]
+    ON -->|"lib.mkForce\n+ athenaeum + cerebrum + choragos + ariadne overlays"| M1["M1"]
+    ON -->|"lib.mkForce\n+ Ollama provider<br/>+ athenaeum + cerebrum + choragos + ariadne overlays"| M5["M5"]
+    ON -->|"lib.mkForce\n+ athenaeum + cerebrum + choragos + ariadne overlays"| PU["parallels-ubuntu"]
 
     AE -.->|config.programs.*| OR
     AE -.->|config.programs.*| M1
@@ -218,6 +220,11 @@ graph LR
     CH -.->|config.programs.*| M1
     CH -.->|config.programs.*| M5
     CH -.->|config.programs.*| PU
+
+    AR -.->|config.programs.*| OR
+    AR -.->|config.programs.*| M1
+    AR -.->|config.programs.*| M5
+    AR -.->|config.programs.*| PU
 ```
 
 To update permissions for all machines: edit `opencode.json` in `ai-coding`,
@@ -234,6 +241,7 @@ push, then run `nix flake update ai-coding` in this repo and `home-manager switc
 | `athenaeum` | `github:vansweej/athenaeum-mcp` | Follows `nixpkgs`. Store-built `athenaeum-mcp-server` binary; registered as an MCP server on oryp6/M1/M5/parallels-ubuntu |
 | `cerebrum` | `github:vansweej/cerebrum-mcp` | Follows `nixpkgs`. Store-built `cerebrum` binary; registered as an MCP server on oryp6/M1/M5/parallels-ubuntu |
 | `choragos` | `github:vansweej/choragos` | Follows `nixpkgs`. Store-built `choragos-mcp-server` binary + `choragos` CLI; provides the `choragos_run_plan` plan-cycle orchestrator (oryp6/M1/M5/parallels-ubuntu) |
+| `ariadne` | `github:vansweej/ariadne` | Follows `nixpkgs`. Store-built `ariadne` rmcp stdio binary, launched through the `ariadne-mcp` wrapper; code search over the ai-coding codebase index; registered in OpenCode on oryp6/M1/M5/parallels-ubuntu and in Claude Code on M1/M5 |
 | `agora` | `github:vansweej/agora` | Follows `nixpkgs`. Raw source tree for OpenCode agents/skills/commands/tools/bin + Claude Code config; consumed directly (no per-system build) |
 
 The `ai-coding` input exports `packages.${system}.default` — the full source tree

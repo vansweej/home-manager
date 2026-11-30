@@ -22,6 +22,7 @@ modules/
   athenaeum.nix                    # Resolves store-built athenaeum-mcp binary; exposes dataDir option; registers MCP server + agent scoping (oryp6/M1/M5)
   pavo.nix                         # Deploys (copies) the pinned pavo Rails dashboard from inputs.pavo into ~/.local/share/pavo; installs an auto-bootstrapping ~/.local/bin/pavo launcher; no options (pure config module); oryp6/M1/M5
   cerebrum.nix                     # Resolves store-built cerebrum-mcp binary; registers MCP server + tools (oryp6/M1/M5)
+  ariadne.nix                      # Installs the ariadne-mcp wrapper (env single-sourced in ariadneEnv, refresh disabled); programs.ariadne.wrapperPath + OpenCode mcp.ariadne overlay (oryp6/M1/M5/parallels-ubuntu)
   choragos.nix                     # Resolves store-built choragos-mcp binary; registers choragos_run_plan MCP tool + `choragos` CLI wrapper; programs.choragos.defaultProfile option (per-machine model profile) (oryp6/M1/M5)
   claude.nix                       # Deploys ~/.claude/CLAUDE.md + skills from agora flake input (Claude Code config; M1/M5 only)
   claude-mcp.nix                   # Registers cerebrum/athenaeum/choragos MCP servers with Claude Code via write-once `claude mcp add-json` in activation; claude calls get a /usr/local/bin:/usr/bin:/bin PATH prefix (corporate policyHelper needs python3); soft-fail, never aborts switch; M1/M5 only
@@ -99,6 +100,7 @@ Fast-moving AI tools used daily (Ollama.app, OpenCode) are installed and updated
 | `athenaeum.nix` | yes | yes | yes | yes |
 | `argus.nix` | yes | yes | yes | yes |
 | `pavo.nix` | yes | yes | yes | yes |
+| `ariadne.nix` | yes | yes | yes | yes |
 | `dev-tools.nix` (gh + apm) | yes | yes | yes | no (gh enabled directly) |
 | `claude.nix` / `claude-mcp.nix` | no | yes | yes | no |
 | `ollama-imagegen.nix` | no | yes | yes | no |
@@ -289,6 +291,7 @@ home.packages = with pkgs; [
 | `athenaeum-watch` | `systemd.user.services` (Linux) / `launchd.agents` (Darwin) | `modules/machines/{oryp6,m1,m5}.nix` | Watches `~/Documents/corpus`; runs `athenaeum-ingest` on change |
 | `pavo` | Launcher (`home.file`) + activation deploy | `modules/pavo.nix` | argus companion Rails dashboard; `~/.local/bin/pavo` runs `nix develop . --command bin/dev` in `~/.local/share/pavo` (dev mode, http://localhost:3000); auto-bootstraps gems on first run or after a pavo update; oryp6 + M1 + M5 |
 | `cerebrum` | MCP server (bare binary via `programs.cerebrum.binPath`) | `modules/cerebrum.nix` | Two-tier agent memory (Synapse + Cortex); all machines; all agents; lazy Ollama startup |
+| `ariadne` | MCP server via `ariadne-mcp` wrapper (`programs.ariadne.wrapperPath`) | `modules/ariadne.nix` (Claude registration in `modules/claude-mcp.nix`) | Semantic code search (`search`/`status`) over `~/.local/share/ai-coding/codebase.lance`; `ariadne.nix` installs the wrapper on all four machines and both OpenCode and Claude Code launch it; env single-sourced in `ariadneEnv`; refresh disabled (`ARIADNE_REFRESH_CMD` unset); Claude registration on M1/M5 only |
 | `gh` | Program (`programs.gh`) | `modules/dev-tools.nix` | GitHub CLI; oryp6 + M1 + M5 |
 | `apm` | Package (`apm-cli`) | `modules/dev-tools.nix` | Microsoft Agent Package Manager; prebuilt GitHub Release binary pinned to v0.26.0; oryp6 + M1 + M5 |
 | `ollama-imagegen` | Wrapper (`home.packages`) + frozen derivation | `modules/ollama-imagegen.nix` | Frozen Ollama 0.32.5 image-generation instance on `127.0.0.1:11436`; own models/state dirs; clears inherited `OLLAMA_*`; M1 + M5 only (aarch64-darwin); oryp6 reaches it via `ollama-tunnel` |
@@ -306,6 +309,7 @@ home.packages = with pkgs; [
 | `athenaeum` | `github:vansweej/athenaeum-mcp` | Built by Nix into a store binary (mirrors `ai-coding`); `inputs.nixpkgs.follows = "nixpkgs"`; updated via `nix flake update athenaeum` |
 | `pavo` | `github:vansweej/pavo` | Ruby on Rails argus-companion dashboard; consumed as a plain source tree (`flake = false`); its devShell is resolved at runtime from the copied `flake.lock` in the deploy dir, so this repo never evaluates pavo's outputs; keeps its own `nixos-24.11` pin (NO `inputs.nixpkgs.follows` — Ruby 3.4 + native gems on unstable risks breakage); updated via `nix flake update pavo` |
 | `cerebrum` | `github:vansweej/cerebrum-mcp` | Two-tier memory MCP server; `inputs.nixpkgs.follows = "nixpkgs"`; updated via `nix flake update cerebrum` |
+| `ariadne` | `github:vansweej/ariadne` | Rust rmcp code-search MCP server; `inputs.nixpkgs.follows = "nixpkgs"`; updated via `nix flake update ariadne` |
 
 The `nixgl.overlay` is conditionally applied in `mkHome` based on `isDarwin`,
 making `pkgs.nixgl.*` available only on Linux builds.
@@ -338,8 +342,10 @@ agent. Because `athenaeum.nix` gives the six thinking agents (`coordinator`, `br
 `teach`, `plan`, `explore`) an `athenaeum*` allowlist, `cerebrum.nix` must re-assert
 `cerebrum*` on those same agents or cerebrum silently disappears from them. This is
 done via the `agent` block in `programs.cerebrum.opencodeOverlay`, which
-`recursiveUpdate` deep-merges into the athenaeum `tools` maps (cerebrum applied last
-in every machine module). Per-agent memory isolation via the `recall_by_scope` tool's
+`recursiveUpdate` deep-merges into the athenaeum `tools` maps (cerebrum applied after
+athenaeum in every machine module). `ariadne.nix` re-asserts `ariadne*` on the same
+six agents the same way (its overlay is folded after choragos). Per-agent memory
+isolation via the `recall_by_scope` tool's
 `agent:<id>` scope is supported by the server but not yet configured — all memories
 currently land in the `global` scope.
 
