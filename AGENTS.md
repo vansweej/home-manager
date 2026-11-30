@@ -24,6 +24,7 @@ modules/
   cerebrum.nix                     # Resolves store-built cerebrum-mcp binary; registers MCP server + tools (oryp6/M1/M5)
   choragos.nix                     # Resolves store-built choragos-mcp binary; registers choragos_run_plan MCP tool + `choragos` CLI wrapper; programs.choragos.defaultProfile option (per-machine model profile) (oryp6/M1/M5)
   claude.nix                       # Deploys ~/.claude/CLAUDE.md + skills from agora flake input (Claude Code config; M1/M5 only)
+  claude-mcp.nix                   # Registers cerebrum/athenaeum/choragos MCP servers with Claude Code via write-once `claude mcp add-json` in activation; claude calls get a /usr/local/bin:/usr/bin:/bin PATH prefix (corporate policyHelper needs python3); soft-fail, never aborts switch; M1/M5 only
   dev-tools.nix                    # Shared gh (programs.gh) + apm-cli (pinned GitHub Release binary); imported by oryp6 + M1 + M5 only
   ollama-imagegen.nix              # Frozen Ollama 0.32.5 image-generation instance (ollama-imagegen wrapper, 127.0.0.1:11436); aarch64-darwin only; M1/M5
   ollama-imagegen/ollama-imagegen.sh # Wrapper logic (start/stop/status/logs/help; everything else passes through to the frozen binary)
