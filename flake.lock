@@ -29,11 +29,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795802906,
-        "narHash": "sha256-DTOdegutMVslgFhWsaZ8w6piHRM5x5eNFMTF7EfgqYA=",
+        "lastModified": 1796057334,
+        "narHash": "sha256-S5pyMqxy9hq2nBknQ8luDR/MkShVeYCOXnjreMbVkfA=",
         "owner": "vansweej",
         "repo": "ai-coding",
-        "rev": "963ea60813f8843ba1775b29977480bd17282ef6",
+        "rev": "e28492236906b0b0b1ee4a01bd42db09791a174c",
         "type": "github"
       },
       "original": {
