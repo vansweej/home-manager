@@ -2,7 +2,8 @@
 
 let
   # Read the upstream opencode.json from the pinned ai-coding Nix store path and
-  # overlay the athenaeum-mcp registration onto it. All other settings (model,
+  # overlay the athenaeum-mcp / cerebrum-mcp / choragos / ariadne registrations
+  # onto it (in that merge order). All other settings (model,
   # compaction, permission) are inherited from upstream unchanged. The overlay
   # adds only top-level mcp / tools / agent keys, which the upstream config does
   # not define, so there is no clobbering.
@@ -21,15 +22,17 @@ let
     lib.recursiveUpdate
       (lib.recursiveUpdate
         (lib.recursiveUpdate
-          (lib.recursiveUpdate baseConfig config.programs.athenaeum.opencodeOverlay)
-          config.programs.cerebrum.opencodeOverlay)
-        config.programs.choragos.opencodeOverlay)
+          (lib.recursiveUpdate
+            (lib.recursiveUpdate baseConfig config.programs.athenaeum.opencodeOverlay)
+            config.programs.cerebrum.opencodeOverlay)
+          config.programs.choragos.opencodeOverlay)
+        config.programs.ariadne.opencodeOverlay)
       modelOverlay
   );
 in
 {
   # M1 MacBook-specific configuration.
-  imports = [ ../argus.nix ../pavo.nix ../athenaeum.nix ../cerebrum.nix ../choragos.nix ../claude.nix ../claude-mcp.nix ../dev-tools.nix ../ollama-imagegen.nix ];
+  imports = [ ../argus.nix ../pavo.nix ../athenaeum.nix ../cerebrum.nix ../choragos.nix ../ariadne.nix ../claude.nix ../claude-mcp.nix ../dev-tools.nix ../ollama-imagegen.nix ];
 
   programs.git.settings.user = {
     name = "Jan Van Sweevelt";

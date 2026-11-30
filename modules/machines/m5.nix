@@ -1,12 +1,14 @@
 { pkgs, lib, config, inputs, meta, ... }:
 let
   # Read the upstream opencode.json from the pinned ai-coding Nix store path and
-  # overlay both the M5-specific provider block and the athenaeum-mcp server
-  # registration onto it. All other settings — model, compaction, permission —
+  # overlay both the M5-specific provider block and the athenaeum-mcp /
+  # cerebrum-mcp / choragos / ariadne server registrations onto it (in that
+  # merge order). All other settings — model, compaction, permission —
   # are inherited from the upstream file so they can never drift out of sync with
   # the other machines.
   #
-  # Merge order: upstream base ← Ollama provider ← athenaeum overlay ← cerebrum overlay.
+  # Merge order: upstream base ← Ollama provider ← athenaeum overlay ← cerebrum overlay
+  # ← choragos overlay ← ariadne overlay ← modelOverlay.
   # The overlays touch disjoint top-level keys (provider.* vs mcp.* / tools.* /
   # agent.*), so there is no collision. This stays a single merge feeding the
   # single lib.mkForce write below — adding a second opencode.json definition
@@ -27,6 +29,7 @@ let
     };
   };
   m5OpencodeConfig = builtins.toJSON (lib.recursiveUpdate
+    (lib.recursiveUpdate
     (lib.recursiveUpdate
       (lib.recursiveUpdate
         (lib.recursiveUpdate
@@ -53,6 +56,7 @@ let
           config.programs.athenaeum.opencodeOverlay)
         config.programs.cerebrum.opencodeOverlay)
       config.programs.choragos.opencodeOverlay)
+    config.programs.ariadne.opencodeOverlay)
     modelOverlay);
 in
 {
@@ -62,6 +66,7 @@ in
     ../athenaeum.nix
     ../cerebrum.nix
     ../choragos.nix
+    ../ariadne.nix
     ../claude.nix
     ../claude-mcp.nix
     ../dev-tools.nix

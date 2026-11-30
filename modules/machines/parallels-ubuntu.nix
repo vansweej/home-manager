@@ -2,7 +2,8 @@
 
 let
   # Read the upstream opencode.json from the pinned ai-coding Nix store path and
-  # overlay the athenaeum-mcp / cerebrum-mcp / choragos registrations onto it.
+  # overlay the athenaeum-mcp / cerebrum-mcp / choragos / ariadne registrations
+  # onto it (in that merge order).
   # All other settings (model, compaction, permission) are inherited from
   # upstream unchanged. The overlay adds only top-level mcp / tools / agent
   # keys, which the upstream config does not define, so there is no clobbering.
@@ -23,9 +24,11 @@ let
     lib.recursiveUpdate
       (lib.recursiveUpdate
         (lib.recursiveUpdate
-          (lib.recursiveUpdate baseConfig config.programs.athenaeum.opencodeOverlay)
-          config.programs.cerebrum.opencodeOverlay)
-        config.programs.choragos.opencodeOverlay)
+          (lib.recursiveUpdate
+            (lib.recursiveUpdate baseConfig config.programs.athenaeum.opencodeOverlay)
+            config.programs.cerebrum.opencodeOverlay)
+          config.programs.choragos.opencodeOverlay)
+        config.programs.ariadne.opencodeOverlay)
       modelOverlay
   );
 in
@@ -36,6 +39,7 @@ in
     ../athenaeum.nix
     ../argus.nix
     ../pavo.nix
+    ../ariadne.nix
   ];
 
   # Parallels Ubuntu VM guest-image baseline. gh is enabled directly here

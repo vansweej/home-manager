@@ -73,6 +73,14 @@ let
       # client (the 5s MCP default would abort it mid-run otherwise).
       timeout = 600000;
     };
+    # ariadne-mcp is the stable wrapper installed by ariadne.nix (env baked in
+    # there from ariadneEnv); this file only registers it with Claude Code.
+    ariadne-mcp = builtins.toJSON {
+      type = "stdio";
+      command = config.programs.ariadne.wrapperPath;
+      # write-once registration; sized for refresh — keep ARIADNE_REFRESH_TIMEOUT_SECS + ARIADNE_EMBED_TIMEOUT_SECS below ~170 s, or re-register via `claude mcp remove ariadne-mcp -s user` + switch.
+      timeout = 180000;
+    };
   };
 in
 {
