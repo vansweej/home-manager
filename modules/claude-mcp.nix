@@ -91,7 +91,27 @@ in
   # always fails even when claude genuinely is installed). Resolve it
   # explicitly: prefer PATH if some other mechanism already put it there, else
   # fall back to the known install location. Skips entirely (no error) when
-  # neither resolves — e.g. a machine where Claude Code hasn't been installed.
+  # neither resolves (e.g. a machine where Claude Code hasn't been installed).
+  #
+  # Corporate policyHelper: the IT-managed Claude Code runs an MDM policyHelper
+  # bash script (under /Library/Application Support/PhilipsClaude) on EVERY
+  # invocation, including `claude mcp get` and `claude mcp add-json`. That
+  # script calls `python3`, `curl`, `security` and `mkdir` by bare name, and
+  # python3 lives in /usr/local/bin (IT install) or /usr/bin (Apple), neither
+  # of which is on the hermetic activation PATH, so it exits 127 and claude
+  # fails. We therefore give ONLY the claude child processes a PATH prefixed
+  # with /usr/local/bin:/usr/bin:/bin (via `env PATH=...`, never exported, so
+  # the rest of activation and the CLAUDE_BIN resolution above are untouched).
+  # These system paths are a deliberate exception to "no absolute paths in
+  # modules": the tool and its helper live outside Nix. M1/M5 only (darwin).
+  #
+  # Soft-fail: the `mcp get` guard cannot distinguish "not registered" from
+  # "claude cannot start" (policy failure, expired Entra token, ...). So a
+  # failed `add-json` prints a warning to stderr and skips ALL remaining
+  # servers with one notice; it never aborts `home-manager switch`. This also
+  # bounds the worst case (the policyHelper may wait up to 120 s for a browser
+  # login per call) to one `get` plus one `add-json`, not two calls per server.
+  # Skipped servers are registered by the next successful switch.
   config.home.activation.registerClaudeMcpServers =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       CLAUDE_BIN="$(command -v claude 2>/dev/null || true)"
@@ -99,11 +119,21 @@ in
         CLAUDE_BIN="$HOME/.local/bin/claude"
       fi
       if [ -n "$CLAUDE_BIN" ]; then
+        CLAUDE_PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
+        CLAUDE_MCP_SKIP=0
         ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: json: ''
-          if ! "$CLAUDE_BIN" mcp get ${name} >/dev/null 2>&1; then
-            run "$CLAUDE_BIN" mcp add-json ${name} -s user '${json}'
+          if [ "$CLAUDE_MCP_SKIP" = 0 ]; then
+            if ! env PATH="$CLAUDE_PATH" "$CLAUDE_BIN" mcp get ${name} >/dev/null 2>&1; then
+              if ! run env PATH="$CLAUDE_PATH" "$CLAUDE_BIN" mcp add-json ${name} -s user '${json}'; then
+                echo "registerClaudeMcpServers: WARNING: 'claude mcp add-json ${name}' failed (claude or its corporate policyHelper could not run); not aborting switch" >&2
+                CLAUDE_MCP_SKIP=1
+              fi
+            fi
           fi
         '') serverConfigs)}
+        if [ "$CLAUDE_MCP_SKIP" != 0 ]; then
+          echo "registerClaudeMcpServers: skipped remaining Claude MCP registrations; re-run home-manager switch once 'claude mcp list' works" >&2
+        fi
       fi
     '';
 }
