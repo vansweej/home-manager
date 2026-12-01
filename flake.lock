@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795635537,
-        "narHash": "sha256-t56T73G0ZIH3xEiiMMYbyRkyjtPvgRBozS/ZL/cj8f4=",
+        "lastModified": 1796126185,
+        "narHash": "sha256-e0YPuaOPtZ5o1Lsg7V3eumswax8yxpwO3R/gbe9wAGY=",
         "owner": "vansweej",
         "repo": "agora",
-        "rev": "fd7f297cecf87626afcddf78c3dd6d8e7d42c607",
+        "rev": "4bbb2a4c69ad8a00be262f6d71804f2560fe3a72",
         "type": "github"
       },
       "original": {
