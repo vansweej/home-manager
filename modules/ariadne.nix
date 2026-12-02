@@ -13,6 +13,7 @@ let
   ariadneEnv = {
     ARIADNE_DB_PATH = "${config.home.homeDirectory}/.local/share/ai-coding/codebase.lance";
     ARIADNE_EMBED_MODEL = "nomic-embed-text";
+    ARIADNE_GRAMMARS_DIR = "${config.home.homeDirectory}/.local/share/ai-coding/grammars";
   };
 
   ariadneEnvArgs = lib.concatStringsSep " "
@@ -24,6 +25,21 @@ let
   # write-once Claude registration never embeds a churning store path.
   ariadneMcpWrapper = pkgs.writeShellScriptBin "ariadne-mcp" ''
     exec env ${ariadneEnvArgs} ${lib.escapeShellArg "${ariadnePkg}/bin/ariadne"} "$@"
+  '';
+
+  # M4: launcher for the in-repo indexer, run from a dedicated detached
+  # worktree of ariadne main so a branch switch in the dev checkout never
+  # changes the code ariadne runs. M5 replaces this with a Nix-packaged binary.
+  ariadneIndexerDir = "${config.home.homeDirectory}/.local/share/ariadne/indexer-checkout/indexer";
+  ariadneIndexCodebase = pkgs.writeShellScriptBin "index-codebase" ''
+    export ARIADNE_INDEXER_DIR=${lib.escapeShellArg ariadneIndexerDir}
+    export ARIADNE_BUN=${lib.escapeShellArg "${pkgs.bun}/bin/bun"}
+    exec ${lib.escapeShellArg "${ariadneIndexerDir}/bin/index-codebase"} "$@"
+  '';
+  # Manual alias: a legacy index-codebase is already on PATH, so the new one is
+  # exposed as ariadne-index. The refresh command (O3) uses the store path.
+  ariadneIndex = pkgs.writeShellScriptBin "ariadne-index" ''
+    exec ${ariadneIndexCodebase}/bin/index-codebase "$@"
   '';
 
   # home.profileDirectory is home-manager's read-only profile path (the
@@ -58,7 +74,7 @@ in
     '';
   };
 
-  config.home.packages = [ ariadneMcpWrapper ];
+  config.home.packages = [ ariadneMcpWrapper ariadneIndex ];
 
   config.programs.ariadne.wrapperPath = ariadneMcpPath;
 

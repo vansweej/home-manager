@@ -73,11 +73,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796117904,
-        "narHash": "sha256-KnEAfc6Ft9VjvoNTPdKsXiOHWdFqV0cYtZDDG5ZnyT0=",
+        "lastModified": 1796226751,
+        "narHash": "sha256-ojgWyTOhn0X/pAw4RmB7yzTTBudUWxTZErB6ABltySA=",
         "owner": "vansweej",
         "repo": "ariadne",
-        "rev": "c763ed336f4c7863f22f1bc27ba6c73b08119263",
+        "rev": "5f14cbe80aefebdbaa1050044db621b0be541336",
         "type": "github"
       },
       "original": {
